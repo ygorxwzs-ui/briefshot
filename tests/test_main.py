@@ -103,6 +103,20 @@ def test_oversized_body_returns_413():
     assert r.status_code == 413
 
 
+def test_examples_endpoint_returns_three_usable_briefings():
+    r = client.get("/api/examples")
+    assert r.status_code == 200
+    examples = r.json()
+    assert len(examples) == 3
+    allowed = {"tema", "sujeito", "acao", "ambiente", "camera", "luz", "proibido"}
+    for ex in examples:
+        assert ex.keys() <= allowed
+        assert ex["tema"]
+        # cada exemplo é um BriefingIn válido aceito pelo POST
+        posted = client.post("/api/prompt", json=ex)
+        assert posted.status_code == 200
+
+
 def test_cors_preflight_allows_any_origin():
     r = client.options("/api/prompt", headers={
         "Origin": "https://exemplo.com",

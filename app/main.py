@@ -96,9 +96,41 @@ def home() -> FileResponse:
     return FileResponse(STATIC)
 
 
+EXAMPLES: list[dict[str, str]] = [
+    {
+        "tema": "anúncio de perfume artesanal para mulheres de 30 anos",
+        "sujeito": "woman in her early 30s, dark hair in a low bun, cream silk blouse",
+        "acao": "raises a small amber glass perfume bottle to her neck",
+        "ambiente": "minimalist bathroom in warm beige tones",
+        "camera": "close-up, 85mm lens, slow dolly-in ending on her profile",
+        "luz": "soft morning window light from camera-left",
+        "proibido": "texto na tela, marcas",
+    },
+    {
+        "tema": "foto de produto: caneca de cerâmica artesanal",
+        "sujeito": "caneca de cerâmica fosca verde-sálvia, rachadura fina na borda",
+        "ambiente": "sobre linho cru em mesa de carvalho desgastado",
+        "luz": "luz de janela lateral às 9h da manhã",
+        "proibido": "texto na imagem, mãos",
+    },
+    {
+        "tema": "retrato editorial de chef em cozinha de restaurante",
+        "sujeito": "chef de 55 anos, farinha nas mãos, avental escuro",
+        "acao": "sova uma massa em câmera lenta",
+        "camera": "retrato 85mm, fundo desfocado, câmera estável",
+        "luz": "janela lateral única, luz do fim da tarde",
+    },
+]
+
+
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok", "service": "briefshot"}
+
+
+@app.get("/api/examples", response_model=list[dict[str, str]])
+def examples() -> list[dict[str, str]]:
+    return EXAMPLES
 
 
 @app.post("/api/prompt", response_model=PromptOut)

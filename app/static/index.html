@@ -84,6 +84,7 @@
       <label for="proibido">Proibido (entra no negative)</label>
       <input id="proibido" maxlength="300" placeholder="Ex.: texto na tela, marcas">
       <button type="submit" id="btn">Gerar prompt →</button>
+      <button type="button" class="ghost" id="exampleBtn">Usar um exemplo</button>
       <p class="err" id="err" role="alert"></p>
     </form>
 
@@ -116,6 +117,20 @@ O resultado aparece aqui — camadas, completude e o que foi preenchido por padr
 <script>
 const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let examplesCache = null, exampleIdx = 0;
+$("exampleBtn").addEventListener("click", async () => {
+  try {
+    if (!examplesCache) {
+      const r = await fetch("/api/examples");
+      if (!r.ok) throw new Error("Não consegui carregar os exemplos (HTTP " + r.status + ").");
+      examplesCache = await r.json();
+    }
+    const ex = examplesCache[exampleIdx % examplesCache.length];
+    exampleIdx++;
+    for (const k of ["tema","sujeito","acao","ambiente","camera","luz","proibido"]) $(k).value = ex[k] || "";
+    $("tema").focus();
+  } catch (err) { $("err").textContent = err.message; }
+});
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   $("err").textContent = ""; $("btn").disabled = true; $("btn").textContent = "Gerando…";
