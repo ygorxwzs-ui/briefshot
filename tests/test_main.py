@@ -59,3 +59,55 @@ def test_partial_briefing_reports_partial_completeness():
 def test_short_tema_is_rejected():
     r = client.post("/api/prompt", json={"tema": "ab"})
     assert r.status_code == 422
+
+
+def test_whitespace_only_tema_is_rejected():
+    r = client.post("/api/prompt", json={"tema": "   "})
+    assert r.status_code == 422
+
+
+def test_empty_optional_fields_count_as_missing():
+    r = client.post("/api/prompt", json={
+        "tema": "foto de caneca artesanal legal",
+        "sujeito": "",
+        "acao": "   ",
+    })
+    assert r.status_code == 200
+    assert r.json()["completeness_percent"] == 0
+    assert set(r.json()["filled_defaults"]) == {"sujeito", "acao", "ambiente", "camera", "luz"}
+
+
+def test_unknown_field_is_rejected():
+    r = client.post("/api/prompt", json={"tema": "foto de caneca legal", "sugeito": "typo"})
+    assert r.status_code == 422
+
+
+def test_newlines_are_collapsed_in_prompt():
+    r = client.post("/api/prompt", json={
+        "tema": "retrato editorial",
+        "sujeito": "mulher\nde vermelho\r\nsaltos altos",
+    })
+    assert r.status_code == 200
+    assert "\n" not in r.json()["prompt_text"]
+    assert "mulher de vermelho saltos altos" in r.json()["prompt_text"]
+
+
+def test_negative_default_without_proibido():
+    r = client.post("/api/prompt", json={"tema": "foto de caneca legal"})
+    assert r.json()["negative_prompt"] == "no text, no watermark, no deformed faces, no extra fingers"
+
+
+def test_oversized_body_returns_413():
+    r = client.post("/api/prompt", content=b"x" * 20000,
+                    headers={"Content-Type": "application/json"})
+    assert r.status_code == 413
+
+
+def test_cors_preflight_allows_any_origin():
+    r = client.options("/api/prompt", headers={
+        "Origin": "https://exemplo.com",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type",
+    })
+    assert r.status_code == 200
+    assert r.headers.get("access-control-allow-origin") == "*"

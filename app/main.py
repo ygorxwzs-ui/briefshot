@@ -6,16 +6,18 @@ SUJEITO / AÇÃO / AMBIENTE / CÂMERA / LUZ; o que faltar é preenchido com um
 default profissional e reportado em `filled_defaults` — nunca falha em silêncio.
 """
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import FastAPI
-from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field, StringConstraints
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 app = FastAPI(title="briefshot", description="Briefing -> prompt estruturado (sujeito, ação, ambiente, câmera, luz).")
 
 STATIC = Path(__file__).parent / "static" / "index.html"
 LAYERS = ["sujeito", "acao", "ambiente", "camera", "luz"]
+MAX_BODY_BYTES = 16_384
 
 DEFAULTS = {
     "sujeito": None,  # derivado do tema
@@ -25,10 +27,46 @@ DEFAULTS = {
     "luz": "soft natural light from a named source, with a clear time of day",
 }
 
-CleanStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=300)]
+
+class BodyLimitMiddleware:
+    """Rejeita corpo > MAX_BODY_BYTES antes do parse (413), sem ler o stream."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http":
+            for name, value in scope.get("headers", []):
+                if name == b"content-length" and int(value) > MAX_BODY_BYTES:
+                    resp = JSONResponse({"detail": "Corpo maior que o limite (16 KB)."}, status_code=413)
+                    await resp(scope, receive, send)
+                    return
+        await self.app(scope, receive, send)
+
+
+app.add_middleware(BodyLimitMiddleware)
+# API pública sem credenciais: qualquer origem pode chamar (a demo é same-origin).
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
+
+CleanStr = Annotated[str, StringConstraints(min_length=3, max_length=300)]
+
+
+def _normalizar(v: Any) -> Any:
+    """Colapsa whitespace interno (inclusive \\n) e devolve None p/ string vazia."""
+    if isinstance(v, str):
+        collapsed = " ".join(v.split())
+        return collapsed or None
+    return v
 
 
 class BriefingIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     tema: CleanStr = Field(..., examples=["anúncio de um perfume artesanal para mulheres de 30 anos"])
     sujeito: CleanStr | None = Field(default=None, examples=["woman in her early 30s, dark hair in a low bun, cream silk blouse"])
     acao: CleanStr | None = Field(default=None, examples=["raises a small amber glass perfume bottle to her neck"])
@@ -36,6 +74,13 @@ class BriefingIn(BaseModel):
     camera: CleanStr | None = Field(default=None, examples=["close-up, 85mm lens, slow dolly-in ending on her profile"])
     luz: CleanStr | None = Field(default=None, examples=["soft morning window light from camera-left"])
     proibido: CleanStr | None = Field(default=None, examples=["texto na tela, marcas, rostos deformados"])
+
+    @model_validator(mode="before")
+    @classmethod
+    def _limpar(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            return {k: _normalizar(v) for k, v in data.items()}
+        return data
 
 
 class PromptOut(BaseModel):
