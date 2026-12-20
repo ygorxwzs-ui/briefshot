@@ -70,19 +70,19 @@
   <div class="grid" id="demo">
     <form class="card" id="form">
       <label for="tema">Tema *</label>
-      <input id="tema" required minlength="3" placeholder="Ex.: anúncio de um perfume artesanal">
+      <input id="tema" required minlength="3" maxlength="300" placeholder="Ex.: anúncio de um perfume artesanal">
       <label for="sujeito">Sujeito</label>
-      <input id="sujeito" placeholder="Quem/o que aparece, com detalhe concreto">
+      <input id="sujeito" maxlength="300" placeholder="Quem/o que aparece, com detalhe concreto">
       <label for="acao">Ação</label>
-      <input id="acao" placeholder="Um verbo, um gesto principal">
+      <input id="acao" maxlength="300" placeholder="Um verbo, um gesto principal">
       <label for="ambiente">Ambiente</label>
-      <input id="ambiente" placeholder="Onde, quando, textura do lugar">
+      <input id="ambiente" maxlength="300" placeholder="Onde, quando, textura do lugar">
       <label for="camera">Câmera</label>
-      <input id="camera" placeholder="Enquadramento, lente, movimento com destino">
+      <input id="camera" maxlength="300" placeholder="Enquadramento, lente, movimento com destino">
       <label for="luz">Luz</label>
-      <input id="luz" placeholder="Fonte de luz nomeada + horário">
+      <input id="luz" maxlength="300" placeholder="Fonte de luz nomeada + horário">
       <label for="proibido">Proibido (entra no negative)</label>
-      <input id="proibido" placeholder="Ex.: texto na tela, marcas">
+      <input id="proibido" maxlength="300" placeholder="Ex.: texto na tela, marcas">
       <button type="submit" id="btn">Gerar prompt →</button>
       <p class="err" id="err" role="alert"></p>
     </form>
@@ -125,7 +125,14 @@ $("form").addEventListener("submit", async (e) => {
   }
   try {
     const r = await fetch("/api/prompt", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
-    if (!r.ok) throw new Error(r.status === 422 ? "Tema precisa de pelo menos 3 caracteres." : "Erro " + r.status);
+    if (!r.ok) {
+      if (r.status === 422) {
+        const e = await r.json().catch(() => null);
+        const d = e && Array.isArray(e.detail) ? e.detail[0] : null;
+        throw new Error(d ? `Campo "${d.loc[d.loc.length-1]}": ${d.msg}` : "Confira os campos e tente de novo.");
+      }
+      throw new Error("Erro " + r.status + " — tente de novo em instantes.");
+    }
     const d = await r.json();
     $("out").textContent = d.prompt_text;
     $("meta").innerHTML = `<span class="chip">Completude <b>${d.completeness_percent}%</b></span>` +
@@ -133,7 +140,19 @@ $("form").addEventListener("submit", async (e) => {
     $("layers").innerHTML = Object.entries(d.layers).map(([k,v]) => `<div><b>${k}</b> — ${v}</div>`).join("") +
       `<div style="margin-top:6px"><b>negative</b> — ${d.negative_prompt}</div>`;
     $("copy").disabled = false;
-    $("copy").onclick = () => navigator.clipboard && navigator.clipboard.writeText(d.prompt_text);
+    $("copy").onclick = async () => {
+      const btn = $("copy"), old = btn.textContent;
+      try {
+        if (navigator.clipboard) await navigator.clipboard.writeText(d.prompt_text);
+        else {
+          const ta = document.createElement("textarea");
+          ta.value = d.prompt_text; document.body.append(ta); ta.select();
+          document.execCommand("copy"); ta.remove();
+        }
+        btn.textContent = "Copiado ✓";
+      } catch { btn.textContent = "Não consegui copiar — selecione o texto acima"; }
+      setTimeout(() => btn.textContent = old, 1800);
+    };
     const card = $("outcard"); card.classList.remove("reveal"); void card.offsetWidth;
     if (!reduced) card.classList.add("reveal");
   } catch (err) {
