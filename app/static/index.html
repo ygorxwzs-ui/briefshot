@@ -26,7 +26,7 @@
   .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
   label{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:14px 0 6px}
   label:first-child{margin-top:0}
-  input{width:100%;background:#0c0c0f;border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:11px 12px;font-size:14px}
+  input,select{width:100%;background:#0c0c0f;border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:11px 12px;font-size:14px}
   input:focus{outline:2px solid var(--red);outline-offset:1px}
   button{background:var(--red);color:#fff;border:0;border-radius:999px;padding:13px 22px;font-size:15px;font-weight:700;cursor:pointer;margin-top:18px}
   button:hover{background:var(--red2)}
@@ -83,6 +83,11 @@
       <input id="luz" maxlength="300" placeholder="Fonte de luz nomeada + horário">
       <label for="proibido">Proibido (entra no negative)</label>
       <input id="proibido" maxlength="300" placeholder="Ex.: texto na tela, marcas">
+      <label for="idioma">Idioma do prompt</label>
+      <select id="idioma">
+        <option value="pt" selected>Português</option>
+        <option value="en">English</option>
+      </select>
       <button type="submit" id="btn">Gerar prompt →</button>
       <button type="button" class="ghost" id="exampleBtn">Usar um exemplo</button>
       <p class="err" id="err" role="alert"></p>
@@ -138,6 +143,7 @@ $("form").addEventListener("submit", async (e) => {
   for (const k of ["tema","sujeito","acao","ambiente","camera","luz","proibido"]) {
     const v = $(k).value.trim(); if (v) body[k] = v;
   }
+  body.idioma = $("idioma").value;
   try {
     const r = await fetch("/api/prompt", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
     if (!r.ok) {

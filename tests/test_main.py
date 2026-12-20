@@ -94,7 +94,34 @@ def test_newlines_are_collapsed_in_prompt():
 
 def test_negative_default_without_proibido():
     r = client.post("/api/prompt", json={"tema": "foto de caneca legal"})
-    assert r.json()["negative_prompt"] == "no text, no watermark, no deformed faces, no extra fingers"
+    assert r.json()["negative_prompt"] == "sem texto, sem marca d'água, sem rostos deformados, sem dedos extras"
+
+
+def test_idioma_pt_connectors_and_negative():
+    r = client.post("/api/prompt", json={"tema": "foto de caneca legal", "idioma": "pt"})
+    body = r.json()
+    assert body["idioma"] == "pt"
+    assert ", em " in body["prompt_text"] and "iluminado por" in body["prompt_text"]
+    assert body["negative_prompt"].startswith("sem texto")
+
+
+def test_idioma_en_connectors_and_negative():
+    r = client.post("/api/prompt", json={"tema": "foto de caneca legal", "idioma": "en"})
+    body = r.json()
+    assert body["idioma"] == "en"
+    assert ", in " in body["prompt_text"] and "lit by" in body["prompt_text"]
+    assert body["negative_prompt"].startswith("no text")
+
+
+def test_idioma_uppercase_is_normalized():
+    r = client.post("/api/prompt", json={"tema": "foto de caneca legal", "idioma": "EN"})
+    assert r.status_code == 200
+    assert r.json()["idioma"] == "en"
+
+
+def test_idioma_invalid_is_rejected():
+    r = client.post("/api/prompt", json={"tema": "foto de caneca legal", "idioma": "fr"})
+    assert r.status_code == 422
 
 
 def test_oversized_body_returns_413():

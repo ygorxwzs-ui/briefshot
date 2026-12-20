@@ -6,7 +6,7 @@ SUJEITO / AÇÃO / AMBIENTE / CÂMERA / LUZ; o que faltar é preenchido com um
 default profissional e reportado em `filled_defaults` — nunca falha em silêncio.
 """
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -68,6 +68,7 @@ class BriefingIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tema: CleanStr = Field(..., examples=["anúncio de um perfume artesanal para mulheres de 30 anos"])
+    idioma: Literal["pt", "en"] = Field(default="pt", examples=["en"])
     sujeito: CleanStr | None = Field(default=None, examples=["woman in her early 30s, dark hair in a low bun, cream silk blouse"])
     acao: CleanStr | None = Field(default=None, examples=["raises a small amber glass perfume bottle to her neck"])
     ambiente: CleanStr | None = Field(default=None, examples=["minimalist bathroom in warm beige tones"])
@@ -79,11 +80,16 @@ class BriefingIn(BaseModel):
     @classmethod
     def _limpar(cls, data: Any) -> Any:
         if isinstance(data, dict):
-            return {k: _normalizar(v) for k, v in data.items()}
+            out = {}
+            for k, v in data.items():
+                v = _normalizar(v)
+                out[k] = v.lower() if k == "idioma" and isinstance(v, str) else v
+            return out
         return data
 
 
 class PromptOut(BaseModel):
+    idioma: str
     layers: dict[str, str]
     prompt_text: str
     completeness_percent: int
@@ -137,19 +143,31 @@ def examples() -> list[dict[str, str]]:
 def make_prompt(brief: BriefingIn) -> PromptOut:
     provided = {k: getattr(brief, k) for k in LAYERS if getattr(brief, k)}
     defaults = dict(DEFAULTS)
-    defaults["sujeito"] = f"{brief.tema}, with specific visual detail"
+    en = brief.idioma == "en"
+    defaults["sujeito"] = (
+        f"{brief.tema}, with specific visual detail" if en
+        else f"{brief.tema}, com detalhe visual específico"
+    )
     layers = {k: provided.get(k) or defaults[k] for k in LAYERS}
     filled = [k for k in LAYERS if k not in provided]
 
-    prompt_text = (
-        f"{layers['sujeito']}, {layers['acao']}, in {layers['ambiente']}, "
-        f"{layers['camera']}, lit by {layers['luz']}, photorealistic, high detail"
-    )
-    negative = "no text, no watermark, no deformed faces, no extra fingers"
+    if en:
+        prompt_text = (
+            f"{layers['sujeito']}, {layers['acao']}, in {layers['ambiente']}, "
+            f"{layers['camera']}, lit by {layers['luz']}, photorealistic, high detail"
+        )
+        negative = "no text, no watermark, no deformed faces, no extra fingers"
+    else:
+        prompt_text = (
+            f"{layers['sujeito']}, {layers['acao']}, em {layers['ambiente']}, "
+            f"{layers['camera']}, iluminado por {layers['luz']}, fotorrealista, alto detalhe"
+        )
+        negative = "sem texto, sem marca d'água, sem rostos deformados, sem dedos extras"
     if brief.proibido:
         negative += f", {brief.proibido}"
 
     return PromptOut(
+        idioma=brief.idioma,
         layers=layers,
         prompt_text=prompt_text,
         completeness_percent=round(len(provided) / len(LAYERS) * 100),
