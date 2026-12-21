@@ -123,3 +123,7 @@ Sem banco de dados, sem autenticação, sem chamada a LLM. É uma prova de backe
 Python (FastAPI/Pydantic/testes) + front-end interativo — não um produto fechado.
 
 Feito por Ygor Barbosa · Brusque/SC · https://ygorfolio.vercel.app
+
+## Apoio
+
+Se este projeto te ajudou, uma star ajuda outras pessoas a encontrá-lo. Você também pode [pagar um café no Buy Me a Coffee](https://buymeacoffee.com/ygorxwzs0) ou [apoiar via GitHub Sponsors](https://github.com/sponsors/ygorxwzs-ui) — voluntário, nunca obrigatório. Minha [atividade de contribuições](https://github.com/ygorxwzs-ui?tab=overview#js-contribution-activity-description) está no perfil.
