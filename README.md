@@ -126,4 +126,13 @@ Feito por Ygor Barbosa · Brusque/SC · https://ygorfolio.vercel.app
 
 ## Apoio
 
-Se este projeto te ajudou, uma star ajuda outras pessoas a encontrá-lo. Você também pode [pagar um café no Buy Me a Coffee](https://buymeacoffee.com/ygorxwzs0) ou [apoiar via GitHub Sponsors](https://github.com/sponsors/ygorxwzs-ui) — voluntário, nunca obrigatório. Minha [atividade de contribuições](https://github.com/ygorxwzs-ui?tab=overview#js-contribution-activity-description) está no perfil.
+<div align="center">
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Apoiar%20com%20um%20caf%C3%A9-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/ygorxwzs0)
+[![GitHub Sponsors](https://img.shields.io/badge/-GitHub%20Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ygorxwzs-ui)
+[![GitHub stars](https://img.shields.io/github/stars/ygorxwzs-ui/briefshot?style=for-the-badge&color=f59e0b)](https://github.com/ygorxwzs-ui/briefshot/stargazers)
+
+<sub>☕ Apoio voluntário — nunca obrigatório, sempre bem-vindo.<br>
+📊 <a href="https://github.com/ygorxwzs-ui?tab=overview#js-contribution-activity-description">Minha atividade de contribuições</a> · 🌐 <a href="https://ygorfolio.vercel.app">Portfólio</a> · 💼 <a href="https://www.linkedin.com/in/ygorbarbosadev/">LinkedIn</a></sub>
+
+</div>
